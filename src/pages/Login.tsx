@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
 import { CabecalhoPublico } from '../components/CabecalhoPublico'
 import { Botao, Campo, Cartao } from '../components/ui'
@@ -9,13 +9,21 @@ export function Login() {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
+  const [avisoSessao, setAvisoSessao] = useState(() => sessionStorage.getItem('aviso_sessao') || '')
   const [carregando, setCarregando] = useState(false)
+
+  useEffect(() => {
+    if (avisoSessao) {
+      sessionStorage.removeItem('aviso_sessao')
+    }
+  }, [avisoSessao])
 
   if (usuario) return <Navigate to="/dashboard" replace />
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
     setErro('')
+    setAvisoSessao('')
     setCarregando(true)
     try {
       await entrar(email, senha)
@@ -34,7 +42,16 @@ export function Login() {
           <h1 className="titulo text-5xl sm:text-6xl">Entrar</h1>
           <p className="mt-2 text-zinc-300">Bom te ver de novo! Acesse sua conta.</p>
 
-          <form onSubmit={enviar} className="mt-10 space-y-5">
+          {avisoSessao && (
+            <p
+              role="alert"
+              className="mt-6 rounded-xl border border-rosa/40 bg-rosa/10 px-4 py-3 text-sm text-rosa"
+            >
+              {avisoSessao}
+            </p>
+          )}
+
+          <form onSubmit={enviar} className="mt-8 space-y-5">
             <Campo
               label="E-mail"
               type="email"
@@ -65,15 +82,8 @@ export function Login() {
               Cadastre-se
             </Link>
           </p>
-
-          {import.meta.env.DEV && (
-            <p className="mt-8 rounded-xl bg-white/5 p-4 text-xs text-suave">
-              Contas de teste (qualquer senha): <br />
-              Investidor: larissa@caisup.com · Startup: contato@recifelearn.com.br
-            </p>
-          )}
         </Cartao>
       </main>
     </div>
   )
-}
+} 

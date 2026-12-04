@@ -88,10 +88,10 @@ export function Dashboard() {
 
   useEffect(() => {
     if (!usuario) return
-    api.resumoAtividade(usuario.id).then(setResumo)
-    api.detalhesDashboard(usuario.id).then(setDetalhes)
-    api.recomendacoes(usuario).then(setRecomendados)
-    api.listarMatches(usuario.id).then(setMatches)
+    api.resumoAtividade(usuario.id).then(setResumo).catch(() => {})
+    api.detalhesDashboard(usuario.id).then(setDetalhes).catch(() => {})
+    api.recomendacoes(usuario).then(setRecomendados).catch(() => {})
+    api.listarMatches(usuario.id).then(setMatches).catch(() => {})
   }, [usuario])
 
   if (!usuario) return null

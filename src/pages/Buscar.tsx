@@ -81,18 +81,22 @@ export function Buscar() {
 
   useEffect(() => {
     if (!usuario) return
-    api.listarLocalizacoes(usuario.papel).then(setLocais)
-    api.interessesEnviados(usuario.id).then((ids) => setEnviados(new Set(ids)))
-    api.interessesPendentes(usuario.id).then((lista) => setRecebidos(new Set(lista.map((p) => p.id))))
+    api.listarLocalizacoes(usuario.papel).then(setLocais).catch(() => {})
+    api.interessesEnviados(usuario.id).then((ids) => setEnviados(new Set(ids))).catch(() => {})
+    api.interessesPendentes(usuario.id).then((lista) => setRecebidos(new Set(lista.map((p) => p.id)))).catch(() => {})
     api
       .listarMatches(usuario.id)
       .then((lista) => setMatches(Object.fromEntries(lista.map(({ match, outro }) => [outro.id, match.id]))))
+      .catch(() => {})
   }, [usuario])
 
   useEffect(() => {
     if (!usuario) return
     let atual = true
-    api.buscar(usuario, filtros).then((r) => atual && setResultados(r))
+    api
+      .buscar(usuario, filtros)
+      .then((r) => atual && setResultados(r))
+      .catch(() => {})
     return () => {
       atual = false
     }

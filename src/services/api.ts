@@ -38,6 +38,14 @@ export async function http<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const erroJson = await res.json().catch(() => ({}))
+
+    if (res.status === 401 && path !== '/auth/login') {
+      localStorage.removeItem('token')
+      localStorage.removeItem('usuario')
+      sessionStorage.setItem('aviso_sessao', 'Sua sessão expirou. Faça login novamente.')
+      window.dispatchEvent(new Event('auth:sessao-expirada'))
+    }
+
     throw new ApiError(
       erroJson.error || `Erro ${res.status} em ${path}`,
       res.status,

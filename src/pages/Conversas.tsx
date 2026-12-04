@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { io } from 'socket.io-client'
+import { io, type Socket } from 'socket.io-client'
 import { Link, useParams } from 'react-router'
 import { CabecalhoPagina } from '../components/CabecalhoPagina'
 import { FotoPerfil } from '../components/FotoPerfil'
@@ -11,8 +11,7 @@ import type { Match, Mensagem, Perfil } from '../types'
 import { formatarHora } from '../utils/formatar'
 import { subtitulo } from '../utils/perfil'
 
-// Conexão com o backend via WebSocket
-const socket = io(import.meta.env.VITE_API_URL);
+const SOCKET_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 
 export function Conversas() {
   const { matchId } = useParams()
@@ -27,36 +26,66 @@ export function Conversas() {
     if (usuario) api.listarMatches(usuario.id).then(setConversas)
   }, [usuario, matchId])
 
-  // ==========================================
-  // LÓGICA ATUALIZADA: WebSocket em Tempo Real
-  // ==========================================
+  // WebSocket autenticado em tempo real vinculado à sessão e ao match ativo
   useEffect(() => {
-    if (!matchId) return
+    if (!usuario || !matchId) return
     let atual = true
-    
+
+    const token = localStorage.getItem('token')
+    if (!token) return
+
     // 1. Busca o histórico de mensagens salvas no banco
-    api.listarMensagens(matchId).then((m) => atual && setMensagens(m))
+    api
+      .listarMensagens(matchId)
+      .then((m) => {
+        if (atual) setMensagens(m)
+      })
+      .catch((err) => {
+        if (atual) {
+          console.error('Erro ao carregar mensagens:', err)
+          setMensagens([])
+        }
+      })
 
-    // 2. Avisa ao backend que o usuário abriu esta conversa específica (entra na "sala")
-    socket.emit('entrar_conversa', matchId)
+    // 2. Abre conexão WebSocket enviando o token JWT da sessão atual
+    const socket: Socket = io(SOCKET_URL, {
+      auth: { token },
+    })
 
-    // 3. Fica escutando novas mensagens disparadas pelo backend
+    const entrarNaSala = () => {
+      socket.emit('entrar_conversa', matchId)
+    }
+
+    if (socket.connected) {
+      entrarNaSala()
+    }
+    socket.on('connect', entrarNaSala)
+
+    // 3. Escuta novas mensagens disparadas pelo backend para este match
     const lidarComNovaMensagem = (novaMsg: Mensagem) => {
+      if (novaMsg.matchId && novaMsg.matchId !== matchId) return
       setMensagens((msgsAntigas) => {
-        // Evita duplicar a mensagem na tela para a pessoa que acabou de enviar
-        if (msgsAntigas.some(m => m.id === novaMsg.id)) return msgsAntigas
+        if (msgsAntigas.some((m) => m.id === novaMsg.id)) return msgsAntigas
         return [...msgsAntigas, novaMsg]
       })
     }
 
+    const lidarComErroConversa = (erro: { error?: string }) => {
+      console.warn('Acesso negado na sala de conversa:', erro?.error)
+    }
+
     socket.on('nova_mensagem', lidarComNovaMensagem)
+    socket.on('erro_conversa', lidarComErroConversa)
 
     return () => {
       atual = false
-      // 4. Desconecta o ouvinte ao sair da tela para evitar vazamento de memória
+      socket.emit('sair_conversa', matchId)
+      socket.off('connect', entrarNaSala)
       socket.off('nova_mensagem', lidarComNovaMensagem)
+      socket.off('erro_conversa', lidarComErroConversa)
+      socket.disconnect()
     }
-  }, [matchId])
+  }, [usuario, matchId])
 
   useEffect(() => {
     fim.current?.scrollIntoView({ behavior: 'smooth' })
@@ -68,19 +97,20 @@ export function Conversas() {
   async function enviar(e: FormEvent) {
     e.preventDefault()
     if (!usuario || !matchId || !texto.trim()) return
-    
-    // Salva o texto e limpa o input imediatamente para dar uma sensação de rapidez (UX)
-    const textoEnviado = texto.trim()
-    setTexto('') 
 
-    // Dispara para o banco de dados
-    const msg = await api.enviarMensagem(matchId, usuario.id, textoEnviado)
-    
-    // Adiciona na tela apenas se o WebSocket JÁ NÃO TIVER inserido a mesma mensagem milissegundos antes
-    setMensagens((m) => {
-      if (m.some((existente) => existente.id === msg.id)) return m
-      return [...m, msg]
-    })
+    const textoEnviado = texto.trim()
+    setTexto('')
+
+    try {
+      const msg = await api.enviarMensagem(matchId, usuario.id, textoEnviado)
+      setMensagens((m) => {
+        if (m.some((existente) => existente.id === msg.id)) return m
+        return [...m, msg]
+      })
+    } catch (err) {
+      console.error('Erro ao enviar mensagem:', err)
+      setTexto(textoEnviado)
+    }
   }
 
   return (
@@ -121,10 +151,9 @@ export function Conversas() {
               <Link to="/conversas" className="md:hidden shrink-0" aria-label="Voltar">
                 <IconeVoltar />
               </Link>
-              
-              {/* Link envolvendo a foto e o nome, direcionando para o perfil */}
-              <Link 
-                to={`/perfil/${aberta.outro.id}`} 
+
+              <Link
+                to={`/perfil/${aberta.outro.id}`}
                 className="flex items-center gap-3 min-w-0 transition hover:opacity-80"
                 aria-label={`Ver perfil de ${aberta.outro.nome}`}
               >

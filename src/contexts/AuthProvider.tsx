@@ -1,15 +1,36 @@
-// src/contexts/AuthProvider.tsx
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import * as api from '../services/api'
 import type { DadosCadastro, Perfil, Plano } from '../types'
 import { AuthContext } from './auth'
 
 const CHAVE = 'usuario'
 
+function tokenExpirado(token: string | null): boolean {
+  if (!token) return true
+  try {
+    const base64Url = token.split('.')[1]
+    if (!base64Url) return true
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/')
+    const payload = JSON.parse(atob(base64)) as { exp?: number }
+    if (!payload.exp) return false
+    return payload.exp * 1000 <= Date.now()
+  } catch {
+    return true
+  }
+}
+
 function carregarUsuario(): Perfil | null {
   try {
     const salvo = localStorage.getItem(CHAVE)
-    return salvo ? (JSON.parse(salvo) as Perfil) : null
+    const token = localStorage.getItem('token')
+
+    if (!salvo || tokenExpirado(token)) {
+      localStorage.removeItem(CHAVE)
+      localStorage.removeItem('token')
+      return null
+    }
+
+    return JSON.parse(salvo) as Perfil
   } catch {
     return null
   }
@@ -27,6 +48,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem('token')
     }
   }
+
+  useEffect(() => {
+    const lidarComSessaoExpirada = () => {
+      setUsuario(null)
+    }
+
+    window.addEventListener('auth:sessao-expirada', lidarComSessaoExpirada)
+    return () => window.removeEventListener('auth:sessao-expirada', lidarComSessaoExpirada)
+  }, [])
 
   const value = {
     usuario,
