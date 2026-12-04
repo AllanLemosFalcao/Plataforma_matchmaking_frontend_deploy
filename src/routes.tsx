@@ -11,11 +11,15 @@ import { NaoEncontrada } from './pages/NaoEncontrada'
 import { Perfil } from './pages/Perfil'
 import { PlanosPagina } from './pages/PlanosPagina'
 import { VisualizarPerfil } from './pages/VisualizarPerfil'
+import { TermosUso } from './pages/TermosUso'
+import { PoliticaPrivacidade } from './pages/PoliticaPrivacidade'
 
 export const router = createBrowserRouter([
   { path: '/', element: <Landing /> },
   { path: '/login', element: <Login /> },
   { path: '/cadastro', element: <Cadastro /> },
+  { path: '/termos', element: <TermosUso /> },
+  { path: '/privacidade', element: <PoliticaPrivacidade /> },
   {
     element: <RotaProtegida />,
     children: [

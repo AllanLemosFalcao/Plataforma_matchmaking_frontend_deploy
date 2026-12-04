@@ -6,6 +6,7 @@ import { CamposInvestidor, CamposStartup } from '../components/CamposPerfil'
 import { Botao, Campo, Cartao } from '../components/ui'
 import { useAuth } from '../contexts/auth'
 import type { DadosCadastro, Papel } from '../types'
+import { TEXTO_POLITICA_PRIVACIDADE, TEXTO_TERMOS_USO, VERSAO_DOCUMENTOS } from '../data/documentosLegais'
 
 const vazio: Record<Papel, DadosCadastro> = {
   startup: {
@@ -49,6 +50,7 @@ function Progresso({ etapa }: { etapa: 1 | 2 }) {
 }
 
 export function Cadastro() {
+  const [documentoModal, setDocumentoModal] = useState<'termos' | 'privacidade' | null>(null)
   const { usuario, cadastrar } = useAuth()
   const [params, setParams] = useSearchParams()
   const papelUrl = params.get('papel')
@@ -163,25 +165,83 @@ export function Cadastro() {
                 )}
 
                 {/* ======= CHECKBOX DE ACEITE LGPD AQUI ======= */}
-                <label className="flex items-start gap-3 text-sm text-zinc-300 cursor-pointer pt-2">
-                  <input
-                    type="checkbox"
-                    required
-                    checked={dados.aceiteTermos || false}
-                    onChange={(e) => mudar({ aceiteTermos: e.target.checked })}
-                    className="mt-1 size-4 rounded border-borda bg-zinc-900 text-(--acento) focus:ring-0 cursor-pointer"
-                  />
-                  <span>
-                    Li e concordo com os{' '}
-                    <a href="#" className="underline hover:text-white" onClick={(e) => e.preventDefault()}>
-                      Termos de Uso
-                    </a>{' '}
-                    e a{' '}
-                    <a href="#" className="underline hover:text-white" onClick={(e) => e.preventDefault()}>
-                      Política de Privacidade (LGPD)
-                    </a>.
-                  </span>
-                </label>
+                <div className="space-y-2 pt-2">
+  <label className="flex items-start gap-3 text-sm text-zinc-300 cursor-pointer">
+    <input
+      type="checkbox"
+      required
+      checked={dados.aceiteTermos || false}
+      onChange={(e) => mudar({ aceiteTermos: e.target.checked })}
+      className="mt-1 size-4 rounded border-borda bg-zinc-900 text-(--acento) focus:ring-0 cursor-pointer"
+    />
+    <span>
+      Li e concordo com os{' '}
+      <button
+        type="button"
+        onClick={() => setDocumentoModal('termos')}
+        className="font-semibold underline hover:text-white"
+      >
+        Termos de Uso
+      </button>{' '}
+      e a{' '}
+      <button
+        type="button"
+        onClick={() => setDocumentoModal('privacidade')}
+        className="font-semibold underline hover:text-white"
+      >
+        Política de Privacidade (LGPD)
+      </button>
+      , autorizando o tratamento dos meus dados pessoais para fins de matchmaking na plataforma.
+    </span>
+  </label>
+</div>
+
+{documentoModal && (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-borda bg-superficie shadow-2xl">
+      <div className="flex items-center justify-between border-b border-borda px-6 py-4">
+        <div>
+          <h2 className="titulo text-2xl text-white">
+            {documentoModal === 'termos' ? 'Termos de Uso' : 'Política de Privacidade (LGPD)'}
+          </h2>
+          <p className="text-xs text-suave">{VERSAO_DOCUMENTOS}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setDocumentoModal(null)}
+          className="text-xl text-suave hover:text-white"
+          aria-label="Fechar documento"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div className="flex-1 space-y-5 overflow-y-auto p-6 text-sm leading-relaxed text-zinc-300">
+        {(documentoModal === 'termos' ? TEXTO_TERMOS_USO : TEXTO_POLITICA_PRIVACIDADE).map((secao) => (
+          <div key={secao.titulo}>
+            <h3 className="font-semibold text-white">{secao.titulo}</h3>
+            <p className="mt-1">{secao.conteudo}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex justify-end gap-3 border-t border-borda px-6 py-4">
+        <Botao type="button" variante="contorno" onClick={() => setDocumentoModal(null)}>
+          Fechar
+        </Botao>
+        <Botao
+          type="button"
+          onClick={() => {
+            mudar({ aceiteTermos: true })
+            setDocumentoModal(null)
+          }}
+        >
+          Li e concordo
+        </Botao>
+      </div>
+    </div>
+  </div>
+)}
                 {/* =========================================== */}
 
                 {erro && <p className="text-sm text-rosa">{erro}</p>}

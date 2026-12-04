@@ -216,3 +216,30 @@ export async function recusarPendente(alvoId: string): Promise<void> {
 export async function detalhesDashboard(_usuarioId: string): Promise<any> {
   return await http<any>('/dashboard/detalhes', { method: 'GET' })
 }
+
+// ---------- Privacidade e Governança de Dados (LGPD) ----------
+
+export interface RegistroConsentimento {
+  id_consentimento: string
+  id_usuario?: string
+  tipo_consentimento: string
+  versao_termo: string
+  aceite: boolean
+  data_registro: string
+}
+
+export async function listarConsentimentos(): Promise<RegistroConsentimento[]> {
+  return await http<RegistroConsentimento[]>('/lgpd/consentimentos', { method: 'GET' })
+}
+
+export async function exportarDadosLGPD(): Promise<unknown> {
+  return await http<unknown>('/lgpd/exportar', { method: 'GET' })
+}
+
+export async function revogarConsentimentoLGPD(): Promise<{ message: string }> {
+  return await http<{ message: string }>('/lgpd/revogar', { method: 'POST' })
+}
+
+export async function excluirContaLGPD(): Promise<{ message: string }> {
+  return await http<{ message: string }>('/lgpd/conta', { method: 'DELETE' })
+}

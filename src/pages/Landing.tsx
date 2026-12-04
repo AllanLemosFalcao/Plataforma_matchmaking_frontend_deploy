@@ -68,6 +68,19 @@ export function Landing() {
             Um ponto de encontro para quem está construindo o futuro.
           </p>
         </div>
+        <footer className="border-t border-zinc-200 bg-white px-5 py-8 text-sm text-zinc-600 sm:px-10">
+  <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
+    <p>© 2026 caisUp. Todos os direitos reservados.</p>
+    <div className="flex gap-6">
+      <Link to="/termos" className="hover:text-zinc-950 hover:underline">
+        Termos de Uso
+      </Link>
+      <Link to="/privacidade" className="hover:text-zinc-950 hover:underline">
+        Política de Privacidade (LGPD)
+      </Link>
+    </div>
+  </div>
+</footer>
       </section>
 
       <Onda className="h-12 text-white sm:h-20" />
