@@ -14,6 +14,7 @@ interface UsuarioBase {
   /** URL ou data URL da foto/logo */
   foto?: string
   localizacao: string
+  uf?: string
   score?: number
   bloqueadoPlano?: boolean
 }
@@ -26,6 +27,7 @@ export interface PerfilStartup extends UsuarioBase {
   composicaoEquipe: string
   mercado: string
   modeloNegocio: string
+  apoioBuscado?: string
   valorInvestimento: number
   participacaoOferecida: number
   video_pitch_url?: string
@@ -36,6 +38,12 @@ export interface PerfilStartup extends UsuarioBase {
 export interface PerfilInvestidor extends UsuarioBase {
   papel: 'investidor'
   tese: string
+  tipoInvestidor?: 'anjo' | 'vc' | 'corporate' | 'outro' | string
+  alcanceGeografico?: 'local' | 'regional' | 'nacional' | string
+  modelosInteresse?: string
+  tipoAtuacao?: string
+  equityMinimo?: number
+  equityMaximo?: number
   segmentosInteresse: Segmento[]
   estagiosPreferidos: Estagio[]
   investimentoMinimo: number

@@ -8,7 +8,16 @@ import { useAuth } from '../contexts/auth'
 import * as api from '../services/api'
 import { obterUrlEmbedYouTube, type Perfil } from '../types'
 import { formatarReais } from '../utils/formatar'
-import { compatibilidadeVisual, destaque, subtitulo } from '../utils/perfil'
+import {
+  compatibilidadeVisual,
+  destaque,
+  faixaEquity,
+  localizacaoCompleta,
+  rotuloAlcanceGeografico,
+  rotuloTipoInvestidor,
+  separarTags,
+  subtitulo,
+} from '../utils/perfil'
 
 export function VisualizarPerfil() {
   const { id } = useParams()
@@ -92,6 +101,7 @@ export function VisualizarPerfil() {
   if (!perfil) return <p className="p-6 text-suave">Perfil não encontrado.</p>
 
   const ehMeuProprioPerfil = usuario?.id === perfil.id
+  const localFormatado = localizacaoCompleta(perfil)
 
   async function registrar() {
     if (!usuario || !perfil) return
@@ -154,7 +164,10 @@ export function VisualizarPerfil() {
               <h2 className="text-3xl font-bold">{perfil.nome}</h2>
               <p className="text-xl text-zinc-300 mt-1">{subtitulo(perfil)}</p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Tag>{perfil.localizacao}</Tag>
+                {localFormatado && <Tag>{localFormatado}</Tag>}
+                {perfil.papel === 'investidor' && rotuloTipoInvestidor(perfil.tipoInvestidor) && (
+                  <Tag>{rotuloTipoInvestidor(perfil.tipoInvestidor)}</Tag>
+                )}
                 {perfil.score !== undefined && compatibilidadeVisual(perfil.score) && (
                   <Tag>{compatibilidadeVisual(perfil.score)}</Tag>
                 )}
@@ -233,6 +246,18 @@ export function VisualizarPerfil() {
                   <h3 className="font-semibold text-zinc-400 mb-1">Participação Oferecida</h3>
                   <p className="font-bold text-(--acento)">{destaque(perfil)}</p>
                 </div>
+                <div>
+                  <h3 className="font-semibold text-zinc-400 mb-2">Apoio Buscado (Smart Money)</h3>
+                  {separarTags(perfil.apoioBuscado).length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {separarTags(perfil.apoioBuscado).map((item) => (
+                        <Tag key={item}>{item}</Tag>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-suave">Não informado</p>
+                  )}
+                </div>
               </div>
 
               {(perfil.video_pitch_url || perfil.documento_canvas_url) && (
@@ -299,9 +324,47 @@ export function VisualizarPerfil() {
                     {perfil.estagiosPreferidos?.map((e) => <Tag key={e}>{e}</Tag>)}
                   </div>
                 </div>
-                <div className="sm:col-span-2">
+                <div>
+                  <h3 className="font-semibold text-zinc-400 mb-2">Modelos de Negócio de Interesse</h3>
+                  {separarTags(perfil.modelosInteresse).length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {separarTags(perfil.modelosInteresse).map((m) => (
+                        <Tag key={m}>{m}</Tag>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-suave">Não informado</p>
+                  )}
+                </div>
+                <div>
+                  <h3 className="font-semibold text-zinc-400 mb-2">Atuação / Smart Money</h3>
+                  {separarTags(perfil.tipoAtuacao).length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {separarTags(perfil.tipoAtuacao).map((a) => (
+                        <Tag key={a}>{a}</Tag>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-suave">Não informado</p>
+                  )}
+                </div>
+                <div>
                   <h3 className="font-semibold text-zinc-400 mb-1">Ticket Médio (Faixa de Investimento)</h3>
                   <p className="font-bold text-(--acento)">{destaque(perfil)}</p>
+                </div>
+                <div>
+                  <h3 className="font-semibold text-zinc-400 mb-1">Equity Aceito</h3>
+                  {faixaEquity(perfil.equityMinimo, perfil.equityMaximo) ? (
+                    <p className="font-bold text-(--acento)">
+                      {faixaEquity(perfil.equityMinimo, perfil.equityMaximo)}
+                    </p>
+                  ) : (
+                    <p className="text-suave">Não informado</p>
+                  )}
+                </div>
+                <div className="sm:col-span-2">
+                  <h3 className="font-semibold text-zinc-400 mb-1">Alcance Geográfico</h3>
+                  <p>{rotuloAlcanceGeografico(perfil.alcanceGeografico) || 'Não informado'}</p>
                 </div>
               </div>
             </>
