@@ -4,8 +4,6 @@ Plataforma PWA (*Progressive Web App*) de matchmaking corporativo que conecta de
 
 ---
 
-## 👨‍💻 Desenvolvedor
-
 - **Projeto:** caisUp
 
 ---
